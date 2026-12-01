@@ -9,14 +9,16 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1795154863465';
-import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1795154863465';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1795154863465';
-import { FORMATS } from './lib/formatted.js?v=1795154863465';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1795154863465';
-import { makeZip } from './zip.js?v=1795154863465';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1795154863465';
-import { parseCsv } from './lib/csv.js?v=1795154863465';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796160904360';
+import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796160904360';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796160904360';
+import { FORMATS } from './lib/formatted.js?v=1796160904360';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796160904360';
+import { makeZip } from './zip.js?v=1796160904360';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796160904360';
+import { parseCsv } from './lib/csv.js?v=1796160904360';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796160904360';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796160904360';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -177,6 +179,7 @@ async function start() {
     void showCrewNames();
     $('reviewCard').hidden = false;
     void refreshReview();
+    if (season) { setUpHlTabs(); void showBedNoteTrials(); }
   }
   setUpTabs(TABS_BY_ROLE[role] ?? []);
   if (role !== 'admin' && role !== 'student') {
@@ -482,8 +485,8 @@ function setUpTabs(allowed) {
 function showTab(name) {
   for (const p of document.querySelectorAll('[data-panel]')) p.hidden = p.dataset.panel !== name;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === name);
-  // Keep Data export's own tab in the address (#export/info) when staying on it.
-  if (!(name === 'export' && location.hash.startsWith('#export/'))) history.replaceState(null, '', `#${name}`);
+  // Keep a tab's own tab in the address (#export/info, #highlights/notes) when staying on it.
+  if (!location.hash.startsWith(`#${name}/`)) history.replaceState(null, '', `#${name}`);
 }
 
 // Review tab: both lists, and the number waiting shown on the tab.
@@ -1314,4 +1317,175 @@ function stackable(table) {
     [...row.cells].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; });
   }
   return table;
+}
+
+// ---------------- bed notes (admins) ----------------
+// Highlight genotypes -> Bed notes (Mark, 2026-12-01). Each trial opens to its
+// beds as tiles, in the same order and with the same rep headers as the
+// field app's bed list (walk.ts, shared with the app). Click a bed to write
+// its note; set_bed_note() saves it (admins only; the same rules as the app,
+// bedNotes.ts). Everyone sees notes in the app.
+
+/** Highlight genotypes' own tabs (admins). The address keeps the choice: #highlights/notes. */
+function setUpHlTabs() {
+  $('hlTabs').hidden = false;
+  for (const b of document.querySelectorAll('#hlTabs button')) b.onclick = () => showHlTab(b.dataset.hlSub);
+  showHlTab(location.hash === '#highlights/notes' ? 'notes' : 'lists');
+}
+function showHlTab(name) {
+  for (const p of document.querySelectorAll('[data-hl-panel]')) p.hidden = p.dataset.hlPanel !== name;
+  for (const b of document.querySelectorAll('#hlTabs button')) b.classList.toggle('active', b.dataset.hlSub === name);
+  if (location.hash.startsWith('#highlights')) history.replaceState(null, '', name === 'notes' ? '#highlights/notes' : '#highlights');
+}
+
+/** The season's field trials, each a closed box that loads its beds when opened. */
+async function showBedNoteTrials() {
+  const box = $('noteTrials');
+  const { data, error } = await supabase.from('trials').select('id, name')
+    .eq('season_id', season.id).not('expected_plots_per_bed', 'is', null).order('name');
+  if (error) { box.textContent = error.message; return; }
+  box.innerHTML = '';
+  if (!data.length) { box.innerHTML = '<p class="hint">No trials this season.</p>'; return; }
+  for (const t of data) {
+    const d = document.createElement('details');
+    d.className = 'rgroup';
+    const sum = document.createElement('summary');
+    sum.textContent = t.name;
+    const body = document.createElement('div');
+    d.append(sum, body);
+    d.addEventListener('toggle', () => {
+      if (d.open && !body.dataset.loaded) { body.dataset.loaded = '1'; void showTrialBeds(t.id, body); }
+    });
+    box.append(d);
+  }
+}
+
+/** One trial's beds as tiles, with the note editor under them. */
+async function showTrialBeds(trialId, body) {
+  body.innerHTML = '<p class="hint">Loading beds…</p>';
+  const [bedsRes, gapsRes] = await Promise.all([
+    supabase.rpc('trial_beds_for_notes', { p_trial_id: trialId }),
+    supabase.rpc('trial_gap_beds', { p_trial_id: trialId }),
+  ]);
+  const err = bedsRes.error ?? gapsRes.error;
+  if (err) { body.textContent = err.message; delete body.dataset.loaded; return; }
+
+  // The same shapes the app uses (types.ts Bed), plus the plot count.
+  const beds = bedsRes.data.map((b) => ({ id: b.id, block: b.block, fieldBed: b.field_bed, stakeDirection: b.stake_direction,
+    isPlanted: b.is_planted, trialBed: b.trial_bed, trialRep: b.trial_rep, note: b.note, plots: b.plots }));
+  const inRep = bedNumbersInRep(beds);
+  for (const b of beds) b.repBed = inRep.get(b.id) ?? null;
+  // bedsInTrialOrder looks at each bed's plots; only how many matters.
+  const ordered = bedsInTrialOrder(beds, new Map(beds.map((b) => [b.id, { length: b.plots }])));
+  const gaps = gapsRes.data.map((g) => ({ id: g.id, block: g.block, fieldBed: g.field_bed, stakeDirection: null, isPlanted: false,
+    trialBed: null, trialRep: null, isSprinkler: g.is_sprinkler, gapLabel: g.label }));
+
+  let selected = null;
+  const tilesBox = document.createElement('div');
+  const editor = document.createElement('div');
+  editor.className = 'noteedit';
+  editor.hidden = true;
+  const label = document.createElement('label');
+  label.className = 'field';
+  const text = document.createElement('textarea');
+  text.rows = 3;
+  text.maxLength = BED_NOTE_MAX;
+  const count = document.createElement('p');
+  count.className = 'hint';
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.textContent = 'Save note';
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'quiet';
+  clearBtn.textContent = 'Clear note';
+  const buttons = document.createElement('div');
+  buttons.className = 'row';
+  buttons.append(saveBtn, clearBtn);
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  msg.hidden = true;
+  editor.append(label, text, count, buttons, msg);
+  label.htmlFor = text.id = `note-${trialId}`;
+
+  const showCount = () => { count.textContent = `${text.value.trim().length} / ${BED_NOTE_MAX}`; };
+  text.addEventListener('input', showCount);
+
+  function draw() {
+    tilesBox.innerHTML = '';
+    for (const sec of repSections(withGaps(ordered, gaps))) {
+      if (sec.rep) {
+        const h = document.createElement('div');
+        h.className = 'reph';
+        h.textContent = sec.rep;
+        tilesBox.append(h);
+      }
+      const row = document.createElement('div');
+      row.className = 'bedtiles';
+      for (const { bed: b, gap } of sec.beds) {
+        const tile = document.createElement('div');
+        if (gap) {
+          tile.className = 'bedtile gap';
+          tile.textContent = b.gapLabel === 'Empty' ? 'Empty' : !b.gapLabel || b.gapLabel === 'Sprinkler' ? 'Sprinkler' : b.gapLabel;
+        } else {
+          tile.className = `bedtile${b.note ? ' wide' : ''}${selected === b ? ' sel' : ''}`;
+          tile.tabIndex = 0;
+          tile.setAttribute('role', 'button');
+          const n = document.createElement('div');
+          n.className = 'bn';
+          n.textContent = bedLabelParts(b).bed;
+          const c = document.createElement('div');
+          c.className = 'bc';
+          c.textContent = `${b.plots} plots`;
+          tile.append(n, c);
+          if (b.note) {
+            const note = document.createElement('div');
+            note.className = 'bnote';
+            note.textContent = b.note;
+            tile.append(note);
+          }
+          const pick = () => select(b);
+          tile.addEventListener('click', pick);
+          tile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+        }
+        row.append(tile);
+      }
+      tilesBox.append(row);
+    }
+  }
+
+  function select(b) {
+    selected = b;
+    label.textContent = `Note for ${bedLabel(b)}`;
+    text.value = b.note ?? '';
+    clearBtn.hidden = !b.note;
+    show(msg, null);
+    showCount();
+    editor.hidden = false;
+    draw();
+    text.focus();
+  }
+
+  async function save(value) {
+    if (!selected) return;
+    const problem = bedNoteProblem(value);
+    if (problem) return show(msg, problem, 'err');
+    saveBtn.disabled = clearBtn.disabled = true;
+    const { data, error } = await supabase.rpc('set_bed_note', { p_bed_id: selected.id, p_note: bedNoteText(value) });
+    saveBtn.disabled = clearBtn.disabled = false;
+    if (error) return show(msg, error.message, 'err');
+    selected.note = data ?? null;
+    text.value = selected.note ?? '';
+    clearBtn.hidden = !selected.note;
+    showCount();
+    draw();
+    show(msg, selected.note ? `Saved for ${bedLabel(selected)}.` : `Note cleared for ${bedLabel(selected)}.`, 'ok');
+  }
+  saveBtn.addEventListener('click', () => void save(text.value));
+  clearBtn.addEventListener('click', () => void save(''));
+
+  body.innerHTML = '';
+  if (!ordered.length) { body.innerHTML = '<p class="hint">No planted beds in this trial.</p>'; return; }
+  body.append(tilesBox, editor);
+  draw();
 }
