@@ -9,16 +9,16 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796160904360';
-import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796160904360';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796160904360';
-import { FORMATS } from './lib/formatted.js?v=1796160904360';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796160904360';
-import { makeZip } from './zip.js?v=1796160904360';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796160904360';
-import { parseCsv } from './lib/csv.js?v=1796160904360';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796160904360';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796160904360';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796163760329';
+import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796163760329';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796163760329';
+import { FORMATS } from './lib/formatted.js?v=1796163760329';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796163760329';
+import { makeZip } from './zip.js?v=1796163760329';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796163760329';
+import { parseCsv } from './lib/csv.js?v=1796163760329';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796163760329';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796163760329';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1320,13 +1320,13 @@ function stackable(table) {
 }
 
 // ---------------- bed notes (admins) ----------------
-// Highlight genotypes -> Bed notes (Mark, 2026-12-01). Each trial opens to its
+// App modifications -> Bed notes (Mark, 2026-12-01). Each trial opens to its
 // beds as tiles, in the same order and with the same rep headers as the
 // field app's bed list (walk.ts, shared with the app). Click a bed to write
 // its note; set_bed_note() saves it (admins only; the same rules as the app,
 // bedNotes.ts). Everyone sees notes in the app.
 
-/** Highlight genotypes' own tabs (admins). The address keeps the choice: #highlights/notes. */
+/** App modifications' own tabs (admins). The address keeps the choice: #highlights/notes. */
 function setUpHlTabs() {
   $('hlTabs').hidden = false;
   for (const b of document.querySelectorAll('#hlTabs button')) b.onclick = () => showHlTab(b.dataset.hlSub);
@@ -1428,7 +1428,7 @@ async function showTrialBeds(trialId, body) {
           tile.className = 'bedtile gap';
           tile.textContent = b.gapLabel === 'Empty' ? 'Empty' : !b.gapLabel || b.gapLabel === 'Sprinkler' ? 'Sprinkler' : b.gapLabel;
         } else {
-          tile.className = `bedtile${b.note ? ' wide' : ''}${selected === b ? ' sel' : ''}`;
+          tile.className = `bedtile${selected === b ? ' sel' : ''}`;
           tile.tabIndex = 0;
           tile.setAttribute('role', 'button');
           const n = document.createElement('div');

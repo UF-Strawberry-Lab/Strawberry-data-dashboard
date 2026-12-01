@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UF Strawberry Dashboard</title>
   <meta name="robots" content="noindex">
-  <meta name="build" content="2026-12-01 21:35 UTC">
+  <meta name="build" content="2026-12-01 22:22 UTC">
   <style>
     :root {
       --bg: #FAFAF7; --card: #FFFFFF; --text: #1F2421; --muted: #6B716D; --border: #D9DCD6;
@@ -116,12 +116,11 @@
     .bedtiles { display: flex; flex-wrap: wrap; gap: 8px; }
     .bedtile { width: 104px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center;
                background: var(--card); cursor: pointer; }
-    .bedtile.wide { width: 216px; }
     .bedtile.gap { border-style: dashed; background: var(--bg); color: var(--muted); cursor: default; font-size: 14px; }
     .bedtile.sel { border: 2px solid var(--accent); padding: 9px 5px; }
     .bedtile .bn { font-weight: 700; }
     .bedtile .bc { font-size: 12px; color: var(--muted); }
-    .bedtile .bnote { font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }
+    .bedtile .bnote { font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }   /* wraps; the tile keeps its width */
     .noteedit { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 4px; }
     [hidden] { display: none !important; }
     /* Arrived from a sign-up / reset link: only the password form (and who is signed in). */
@@ -188,7 +187,7 @@
       <button type="button" data-tab="export" hidden>Data export</button>
       <button type="button" data-tab="review" hidden>Review changes <span class="count" id="reviewCount" hidden></span></button>
       <button type="button" data-tab="members" hidden>Lab members</button>
-      <button type="button" data-tab="highlights" hidden>Highlight genotypes</button>
+      <button type="button" data-tab="highlights" hidden>App modifications</button>
       <button type="button" data-tab="traits" hidden>Traits</button>
       <button type="button" data-tab="crew" hidden>Crew Phones</button>
     </nav>
@@ -336,7 +335,8 @@
     </div>
 
     <div data-panel="highlights" hidden>
-    <!-- Admins: Highlight lists and Bed notes (Mark, 2026-12-01). Students: Highlight lists only, no tabs. -->
+    <!-- App modifications (renamed from Highlight genotypes, 2026-12-01). Admins: Highlight lists and Bed notes.
+         Students: Highlight lists only, no tabs. -->
     <nav class="tabs subtabs" id="hlTabs" hidden>
       <button type="button" data-hl-sub="lists">Highlight lists</button>
       <button type="button" data-hl-sub="notes">Bed notes</button>
@@ -419,6 +419,6 @@
   </section>
   <p class="hint" id="version"></p>
 </main>
-<script type="module" src="./main.js?v=1796160904360"></script>
+<script type="module" src="./main.js?v=1796163760329"></script>
 </body>
 </html>
