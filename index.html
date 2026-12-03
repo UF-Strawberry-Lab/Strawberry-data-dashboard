@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UF Strawberry Dashboard</title>
   <meta name="robots" content="noindex">
-  <meta name="build" content="2026-12-03 04:31 UTC">
+  <meta name="build" content="2026-12-03 23:20 UTC">
   <style>
     :root {
       --bg: #FAFAF7; --card: #FFFFFF; --text: #1F2421; --muted: #6B716D; --border: #D9DCD6;
@@ -225,8 +225,9 @@
 
     <form class="card" id="fmtForm" data-sub-panel="formatted" hidden>
       <h2>Formatted trial data</h2>
-      <p>One file per trial, laid out for that trial. Phyto: one row per plot of the whole map, with Plants,
-        the plants dead at the end of each week (Dead_Week0, Dead_Week1, ...) and the plot notes as Comment.</p>
+      <p>One file per trial, laid out for that trial. Phyto (Catalina format): one row per plot of the whole map, with Plants,
+        one column per rating date (first: plants dead then; each later one: the new dead since the rating before)
+        and the plot notes as Comment.</p>
       <label class="field" for="fmtTrial">Trial</label>
       <select id="fmtTrial"></select>
       <div class="row">
@@ -419,6 +420,6 @@
   </section>
   <p class="hint" id="version"></p>
 </main>
-<script type="module" src="./main.js?v=1796272293787"></script>
+<script type="module" src="./main.js?v=1796340030213"></script>
 </body>
 </html>
