@@ -9,16 +9,16 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796340030213';
-import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796340030213';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796340030213';
-import { FORMATS } from './lib/formatted.js?v=1796340030213';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796340030213';
-import { makeZip } from './zip.js?v=1796340030213';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796340030213';
-import { parseCsv } from './lib/csv.js?v=1796340030213';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796340030213';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796340030213';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796352090653';
+import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796352090653';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796352090653';
+import { FORMATS } from './lib/formatted.js?v=1796352090653';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796352090653';
+import { makeZip } from './zip.js?v=1796352090653';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796352090653';
+import { parseCsv } from './lib/csv.js?v=1796352090653';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796352090653';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796352090653';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -225,7 +225,7 @@ async function start() {
     sel.innerHTML = '<option value="">All weeks</option>';
     for (let n = current ?? EARLIEST_LISTED_WEEK - 1; n >= EARLIEST_LISTED_WEEK; n--) {   // down to EARLIEST_LISTED_WEEK (before the start: 0, -1, -2)
       const d = weekDates(n, season.start_date);
-      sel.add(new Option(`Week ${n}${n === current ? ' (current)' : ''} · ${md(d.monday)} – ${md(d.sunday)}`, String(n)));
+      sel.add(new Option(`Week ${n}${n === current ? ' (current)' : ''} · ${md(d.start)} – ${md(d.end)}`, String(n)));
     }
   }
 
@@ -348,7 +348,7 @@ async function saveZip({ saveAs, name, msg, buttons, build, single = null }) {
 async function readExportData(trials, week) {
   const range = week !== null ? weekDates(week, season.start_date) : null;
   const { data, error } = await supabase.rpc('export_data', {
-    p_trials: trials, p_from: range?.monday ?? null, p_to: range?.sunday ?? null,
+    p_trials: trials, p_from: range?.start ?? null, p_to: range?.end ?? null,
   });
   if (error) throw new Error(error.message);
   return data;
