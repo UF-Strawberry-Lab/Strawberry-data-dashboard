@@ -9,16 +9,16 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796352090653';
-import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796352090653';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796352090653';
-import { FORMATS } from './lib/formatted.js?v=1796352090653';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796352090653';
-import { makeZip } from './zip.js?v=1796352090653';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796352090653';
-import { parseCsv } from './lib/csv.js?v=1796352090653';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796352090653';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796352090653';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796357289217';
+import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796357289217';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796357289217';
+import { FORMATS } from './lib/formatted.js?v=1796357289217';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796357289217';
+import { makeZip } from './zip.js?v=1796357289217';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796357289217';
+import { parseCsv } from './lib/csv.js?v=1796357289217';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796357289217';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796357289217';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1077,6 +1077,7 @@ const UNIT = { berry: 'berry', plant: 'plant', plot: 'plot' };
 const COUNT_WHEEL = ['MktNo', 'Cull'];   // packages/shared controls.ts COUNT_WHEEL_TRAITS
 
 function kindText(t) {
+  if (t.value_type === 'qr') return 'QR code on the plot card (NIR scans), never saved';
   if (t.value_type === 'yes_no') return t.carries_forward ? 'Yes / No, stays on later visits' : 'Yes / No';
   if (t.value_type === 'sequence') return `Numbered: ${t.value_label ?? ''}1, ${t.value_label ?? ''}2, …`;
   if (t.value_type === 'choices') return `Tick boxes: ${(t.value_label ?? '').split(';').join(', ')} (any number ticked)`;
