@@ -9,16 +9,17 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796357289217';
-import { buildExport, selectionsFile, TIME_ZONE } from './lib/format.js?v=1796357289217';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796357289217';
-import { FORMATS } from './lib/formatted.js?v=1796357289217';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796357289217';
-import { makeZip } from './zip.js?v=1796357289217';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796357289217';
-import { parseCsv } from './lib/csv.js?v=1796357289217';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796357289217';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796357289217';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796416436147';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796416436147';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796416436147';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796416436147';
+import { FORMATS } from './lib/formatted.js?v=1796416436147';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796416436147';
+import { makeZip } from './zip.js?v=1796416436147';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796416436147';
+import { parseCsv } from './lib/csv.js?v=1796416436147';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796416436147';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796416436147';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -219,9 +220,9 @@ async function start() {
   $('fmtTrial').innerHTML = '';
   for (const name of formatted) $('fmtTrial').add(new Option(name, name));
 
-  // Weeks so far this season, in both week lists (Raw trial data, Selections).
+  // Weeks so far this season, in the Raw trial data week list.
   const current = weekNumber(floridaNow().today, season.start_date);
-  for (const sel of [$('week'), $('selWeek')]) {
+  for (const sel of [$('week')]) {
     sel.innerHTML = '<option value="">All weeks</option>';
     for (let n = current ?? EARLIEST_LISTED_WEEK - 1; n >= EARLIEST_LISTED_WEEK; n--) {   // down to EARLIEST_LISTED_WEEK (before the start: 0, -1, -2)
       const d = weekDates(n, season.start_date);
@@ -445,15 +446,16 @@ function doInfoExport(saveAs) {
   });
 }
 
-/** Selections (admins): selections.csv, one row per genotype with Select = YES. */
+/** Selections (admins): one row per selected genotype x week, all weeks (lib/selected.js, from export_selections()). */
 function doSelectionsExport(saveAs) {
-  const week = $('selWeek').value ? Number($('selWeek').value) : null;
   return saveZip({
     saveAs, msg: $('selMsg'), buttons: [$('selBtn'), $('selDownloadBtn')], single: 'selections.csv',
-    name: ['Selections', ...(week !== null ? [`Week_${week}`] : []), floridaNow().stamp].join('_'),
+    name: `Selections_${floridaNow().stamp}`,
     build: async () => {
-      const result = selectionsFile(await readExportData([], week));
-      return { files: { 'selections.csv': result.csv }, summary: `${result.genotypes} genotypes selected.` };
+      const { data, error } = await supabase.rpc('export_selections');
+      if (error) throw new Error(error.message);
+      const result = selectedGenotypesFile(data);
+      return { files: { 'selections.csv': result.csv }, summary: `${result.genotypes} genotypes, ${result.rows} genotype-weeks.` };
     },
   });
 }
