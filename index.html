@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UF Strawberry Dashboard</title>
   <meta name="robots" content="noindex">
-  <meta name="build" content="2026-12-07 04:10 UTC">
+  <meta name="build" content="2026-12-07 04:16 UTC">
   <style>
     :root {
       --bg: #FAFAF7; --card: #FFFFFF; --text: #1F2421; --muted: #6B716D; --border: #D9DCD6;
@@ -75,6 +75,8 @@
     .famtrack { flex: 1; }
     .fambar { height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
     .famof { color: var(--muted); font-size: 12px; }
+    table.fam td.famped { line-height: 1.25; }
+    .famgp { display: block; color: var(--muted); font-size: 12px; }   /* the parent's own parents, below it */
     @media (max-width: 560px) {   /* phone: shorter bars, tighter cells, so the values stay in view */
       table.fam { font-size: 13px; }
       table.fam td, table.fam th { padding: 5px 3px; }
@@ -450,6 +452,6 @@
   </section>
   <p class="hint" id="version"></p>
 </main>
-<script type="module" src="./main.js?v=1796616650720"></script>
+<script type="module" src="./main.js?v=1796617014060"></script>
 </body>
 </html>

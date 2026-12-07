@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796616650720';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796616650720';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796616650720';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796616650720';
-import { FORMATS } from './lib/formatted.js?v=1796616650720';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796616650720';
-import { makeZip } from './zip.js?v=1796616650720';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796616650720';
-import { parseCsv } from './lib/csv.js?v=1796616650720';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796616650720';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796616650720';
-import { familySelectionRows, sortFamilyRows } from './lib/familySelections.js?v=1796616650720';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796617014060';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796617014060';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796617014060';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796617014060';
+import { FORMATS } from './lib/formatted.js?v=1796617014060';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796617014060';
+import { makeZip } from './zip.js?v=1796617014060';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796617014060';
+import { parseCsv } from './lib/csv.js?v=1796617014060';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796617014060';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796617014060';
+import { familySelectionRows, sortFamilyRows } from './lib/familySelections.js?v=1796617014060';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1549,7 +1549,8 @@ function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort 
   const summary = document.createElement('p');
   summary.className = 'hint';
   summary.textContent = `${seedlingsSelected} seedling${seedlingsSelected === 1 ? '' : 's'} selected from ${selected.length} of ${selected.length + none.length} families. `
-    + 'Hover a family to see its selected seedlings. MTI_A as percentile, Neo as value: the family\'s mid-parent estimate. Click a number column to sort.';
+    + 'Hover a family to see its selected seedlings. Under each parent, its own parents (mother × father). '
+    + 'MTI_A as percentile, Neo as value: the family\'s mid-parent estimate. Click a number column to sort.';
   body.append(summary);
   const resort = (key) => drawFamilySelections(body, { selected, none, seedlingsSelected },
     { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' });
@@ -1592,6 +1593,8 @@ function familyTable(rows, withBars, sort, resort) {
   };
   th('Family');
   th('Category');
+  th('Female');   // pedigree (Mark, 2026-12-06): each parent, its own parents below
+  th('Male');
   for (const m of VIEW_SELECTION_MEASURES) th(m, 'num', m);
   th('Planted', 'num', 'seedlings');
   if (withBars) th('Selections', '', 'count');   // rightmost (Mark, 2026-12-06)
@@ -1602,6 +1605,15 @@ function familyTable(rows, withBars, sort, resort) {
     const td = (text, cls) => { const c = tr.insertCell(); c.textContent = text ?? ''; if (cls) c.className = cls; return c; };
     td(r.family).style.fontWeight = '600';
     td(r.category);
+    for (const parent of [r.female, r.male]) {
+      const cell = td(parent.name, 'famped');
+      if (parent.parents) {
+        const gp = document.createElement('span');
+        gp.className = 'famgp';
+        gp.textContent = parent.parents;
+        cell.append(gp);
+      }
+    }
     for (const m of VIEW_SELECTION_MEASURES) td(familyValueText(m, r.values[m]), 'num');
     const seed = td('', 'num');
     const of = document.createElement('span');
