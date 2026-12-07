@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796617014060';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796617014060';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796617014060';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796617014060';
-import { FORMATS } from './lib/formatted.js?v=1796617014060';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796617014060';
-import { makeZip } from './zip.js?v=1796617014060';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796617014060';
-import { parseCsv } from './lib/csv.js?v=1796617014060';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796617014060';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796617014060';
-import { familySelectionRows, sortFamilyRows } from './lib/familySelections.js?v=1796617014060';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796617607429';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796617607429';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796617607429';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796617607429';
+import { FORMATS } from './lib/formatted.js?v=1796617607429';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796617607429';
+import { makeZip } from './zip.js?v=1796617607429';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796617607429';
+import { parseCsv } from './lib/csv.js?v=1796617607429';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796617607429';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796617607429';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796617607429';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1498,18 +1498,23 @@ async function showTrialBeds(trialId, body) {
 }
 
 // ---------------- View Selections tab (admins; Mark, 2026-12-06) ----------------
-// Per trial, one row per family: how many of its seedlings were selected
-// (Select = YES this season), drawn as a horizontal bar, with the family's
-// category, MTI_A percentile and Neo value. Hover a row for the seedlings.
-// Data from family_selections(); rows from scripts/export/familySelections.ts.
-// A new trial is one more name here.
-const VIEW_SELECTION_TRIALS = ['MainStage1'];
+// Per trial, one section. by 'family' (MainStage1): one row per family, how
+// many of its seedlings were selected (Select = YES this season) as a bar,
+// with category, pedigree, MTI_A percentile and Neo; hover for the seedlings
+// (family_selections()). by 'genotype' (MainStage2, whose genotypes have
+// their own values; Mark, 2026-12-06): one row per selected genotype, how
+// many times it was selected; hover for who and when (genotype_selections()).
+// Rows from scripts/export/familySelections.ts. A new trial is one more line here.
+const VIEW_SELECTION_TRIALS = [
+  { trial: 'MainStage1', by: 'family' },
+  { trial: 'MainStage2', by: 'genotype' },
+];
 const VIEW_SELECTION_MEASURES = ['MTI_A', 'Neo'];
 
 async function showViewSelections() {
   const box = $('viewSel');
   box.innerHTML = '';
-  for (const trial of VIEW_SELECTION_TRIALS) {
+  for (const { trial, by } of VIEW_SELECTION_TRIALS) {
     const card = document.createElement('section');
     card.className = 'card';
     const head = document.createElement('div');
@@ -1528,10 +1533,11 @@ async function showViewSelections() {
     const load = async () => {
       refresh.disabled = true;
       body.innerHTML = '<p class="hint">Loading…</p>';
-      const { data, error } = await supabase.rpc('family_selections', { p_trial: trial });
+      const { data, error } = await supabase.rpc(by === 'genotype' ? 'genotype_selections' : 'family_selections', { p_trial: trial });
       refresh.disabled = false;
       if (error) { body.innerHTML = ''; const m = document.createElement('div'); body.append(m); return show(m, error.message, 'err'); }
-      drawFamilySelections(body, familySelectionRows(data ?? [], VIEW_SELECTION_MEASURES));
+      if (by === 'genotype') drawGenotypeSelections(body, genotypeSelectionRows(data ?? [], VIEW_SELECTION_MEASURES));
+      else drawFamilySelections(body, familySelectionRows(data ?? [], VIEW_SELECTION_MEASURES));
     };
     refresh.addEventListener('click', () => void load());
     void load();
@@ -1540,7 +1546,7 @@ async function showViewSelections() {
 
 /**
  * The family table: families with selections (with bars), then the rest
- * folded away. A numeric column header sorts both tables (sortFamilyRows):
+ * folded away. A numeric column header sorts both tables (sortSelectionRows):
  * first click largest first, again smallest first. Starts at most selections first.
  */
 function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort = { key: 'count', dir: 'desc' }) {
@@ -1554,14 +1560,14 @@ function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort 
   body.append(summary);
   const resort = (key) => drawFamilySelections(body, { selected, none, seedlingsSelected },
     { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' });
-  if (selected.length) body.append(familyTable(sortFamilyRows(selected, sort.key, sort.dir), true, sort, resort));
+  if (selected.length) body.append(familyTable(sortSelectionRows(selected, sort.key, sort.dir), true, sort, resort));
   if (none.length) {
     const more = document.createElement('details');
     more.className = 'famnone';
     more.open = wasOpen;
     const sum = document.createElement('summary');
     sum.textContent = `Families with no selections (${none.length})`;
-    more.append(sum, familyTable(sortFamilyRows(none, sort.key, sort.dir), false, sort, resort));
+    more.append(sum, familyTable(sortSelectionRows(none, sort.key, sort.dir), false, sort, resort));
     body.append(more);
   }
 }
@@ -1569,11 +1575,13 @@ function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort 
 /** MTI_A percentile as a whole number; Neo (a 0-1 value) with 3 decimals so the column lines up. Blank: no value. */
 const familyValueText = (measure, v) => (v === null || v === undefined ? '' : measure === 'MTI_A' ? String(v) : Number(v).toFixed(3));
 
-function familyTable(rows, withBars, sort, resort) {
+/** A table in its scroll box, with a header row maker: th(text, cls, sortKey); a sortKey makes it a sort button. */
+function selectionTable(sort, resort) {
   const wrap = document.createElement('div');
   wrap.className = 'famwrap';
   const table = document.createElement('table');
   table.className = 'fam';
+  wrap.append(table);
   const hr = table.createTHead().insertRow();
   const th = (text, cls, key) => {
     const c = document.createElement('th');
@@ -1591,6 +1599,44 @@ function familyTable(rows, withBars, sort, resort) {
     c.append(b);
     hr.append(c);
   };
+  return { wrap, th, tb: table.createTBody() };
+}
+
+/** A cell maker for one row: td(text, cls). */
+const rowCells = (tr) => (text, cls) => { const c = tr.insertCell(); c.textContent = text ?? ''; if (cls) c.className = cls; return c; };
+
+/** Female and Male: each parent, its own parents (mother × father) below in grey. */
+function parentCells(td, r) {
+  for (const parent of [r.female, r.male]) {
+    const cell = td(parent.name, 'famped');
+    if (parent.parents) {
+      const gp = document.createElement('span');
+      gp.className = 'famgp';
+      gp.textContent = parent.parents;
+      cell.append(gp);
+    }
+  }
+}
+
+/** The count and its bar (the bar's full length = the most selections). */
+function barCell(td, r) {
+  const cell = td('', 'barcell');
+  const line = document.createElement('div');
+  line.className = 'famcount';
+  const n = document.createElement('b');
+  n.textContent = String(r.count);
+  const track = document.createElement('div');
+  track.className = 'famtrack';
+  const bar = document.createElement('div');
+  bar.className = 'fambar';
+  bar.style.width = `${(r.share * 100).toFixed(1)}%`;
+  track.append(bar);
+  line.append(n, track);
+  cell.append(line);
+}
+
+function familyTable(rows, withBars, sort, resort) {
+  const { wrap, th, tb } = selectionTable(sort, resort);
   th('Family');
   th('Category');
   th('Female');   // pedigree (Mark, 2026-12-06): each parent, its own parents below
@@ -1598,44 +1644,62 @@ function familyTable(rows, withBars, sort, resort) {
   for (const m of VIEW_SELECTION_MEASURES) th(m, 'num', m);
   th('Planted', 'num', 'seedlings');
   if (withBars) th('Selections', '', 'count');   // rightmost (Mark, 2026-12-06)
-  const tb = table.createTBody();
   for (const r of rows) {
     const tr = tb.insertRow();
     if (r.count) { tr.className = 'hasSel'; tr.title = `${r.family}: ${r.selected.join(', ')}`; }
-    const td = (text, cls) => { const c = tr.insertCell(); c.textContent = text ?? ''; if (cls) c.className = cls; return c; };
+    const td = rowCells(tr);
     td(r.family).style.fontWeight = '600';
     td(r.category);
-    for (const parent of [r.female, r.male]) {
-      const cell = td(parent.name, 'famped');
-      if (parent.parents) {
-        const gp = document.createElement('span');
-        gp.className = 'famgp';
-        gp.textContent = parent.parents;
-        cell.append(gp);
-      }
-    }
+    parentCells(td, r);
     for (const m of VIEW_SELECTION_MEASURES) td(familyValueText(m, r.values[m]), 'num');
     const seed = td('', 'num');
     const of = document.createElement('span');
     of.className = 'famof';
     of.textContent = String(r.seedlings);
     seed.append(of);
-    if (withBars) {
-      const cell = td('', 'barcell');
-      const line = document.createElement('div');
-      line.className = 'famcount';
-      const n = document.createElement('b');
-      n.textContent = String(r.count);
-      const track = document.createElement('div');   // the bar's full length = the most selections
-      track.className = 'famtrack';
-      const bar = document.createElement('div');
-      bar.className = 'fambar';
-      bar.style.width = `${(r.share * 100).toFixed(1)}%`;
-      track.append(bar);
-      line.append(n, track);
-      cell.append(line);
-    }
+    if (withBars) barCell(td, r);
   }
-  wrap.append(table);
   return wrap;
+}
+
+/**
+ * The genotype table (MainStage2): one row per selected genotype, its own
+ * MTI_A and Neo (grey = a mid-parent estimate), times selected as a bar;
+ * hover for who and when. Sorts like the family table.
+ */
+function drawGenotypeSelections(body, { rows, selections }, sort = { key: 'count', dir: 'desc' }) {
+  body.innerHTML = '';
+  const summary = document.createElement('p');
+  summary.className = 'hint';
+  summary.textContent = `${rows.length} genotype${rows.length === 1 ? '' : 's'} selected, ${selections} time${selections === 1 ? '' : 's'} in all. `
+    + 'Hover a genotype to see who selected it and when. Under each parent, its own parents (mother × father). '
+    + 'MTI_A as percentile, Neo as value; grey = a mid-parent estimate. Click a number column to sort.';
+  body.append(summary);
+  if (!rows.length) return;
+  const resort = (key) => drawGenotypeSelections(body, { rows, selections },
+    { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' });
+  const { wrap, th, tb } = selectionTable(sort, resort);
+  th('Genotype');
+  th('Family');
+  th('Category');
+  th('Female');
+  th('Male');
+  for (const m of VIEW_SELECTION_MEASURES) th(m, 'num', m);
+  th('Selections', '', 'count');
+  for (const r of sortSelectionRows(rows, sort.key, sort.dir)) {
+    const tr = tb.insertRow();
+    tr.className = 'hasSel';
+    tr.title = `${r.name}: ${r.by}`;
+    const td = rowCells(tr);
+    td(r.name).style.fontWeight = '600';
+    td(r.family);
+    td(r.category);
+    parentCells(td, r);
+    for (const m of VIEW_SELECTION_MEASURES) {
+      const c = td(familyValueText(m, r.values[m]), 'num');
+      if (r.estimated[m]) { c.classList.add('famest'); c.title = 'Mid-parent estimate (the average of its parents)'; }
+    }
+    barCell(td, r);
+  }
+  body.append(wrap);
 }
