@@ -9,17 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796422139671';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796422139671';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796422139671';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796422139671';
-import { FORMATS } from './lib/formatted.js?v=1796422139671';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796422139671';
-import { makeZip } from './zip.js?v=1796422139671';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796422139671';
-import { parseCsv } from './lib/csv.js?v=1796422139671';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796422139671';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796422139671';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796616650720';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796616650720';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796616650720';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796616650720';
+import { FORMATS } from './lib/formatted.js?v=1796616650720';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796616650720';
+import { makeZip } from './zip.js?v=1796616650720';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796616650720';
+import { parseCsv } from './lib/csv.js?v=1796616650720';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796616650720';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796616650720';
+import { familySelectionRows, sortFamilyRows } from './lib/familySelections.js?v=1796616650720';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -468,10 +469,12 @@ function doSelectionsExport(saveAs) {
 // One panel per tab (data-panel in index.html). The address keeps the tab
 // (#review), so a reload or a bookmark opens the same one.
 const TABS_BY_ROLE = {
-  admin: ['export', 'review', 'members', 'highlights', 'traits', 'crew'],
+  admin: ['export', 'review', 'members', 'highlights', 'traits', 'crew', 'viewsel'],
   student: ['export', 'highlights', 'traits'],
   crew: [],
 };
+
+let viewSelLoaded = false;   // View Selections loads the first time its tab opens
 
 function setUpTabs(allowed) {
   $('tabs').hidden = !allowed.length;
@@ -489,6 +492,7 @@ function showTab(name) {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === name);
   // Keep a tab's own tab in the address (#export/info, #highlights/notes) when staying on it.
   if (!location.hash.startsWith(`#${name}/`)) history.replaceState(null, '', `#${name}`);
+  if (name === 'viewsel' && !viewSelLoaded) { viewSelLoaded = true; void showViewSelections(); }   // loaded when first opened
 }
 
 // Review tab: both lists, and the number waiting shown on the tab.
@@ -1491,4 +1495,135 @@ async function showTrialBeds(trialId, body) {
   if (!ordered.length) { body.innerHTML = '<p class="hint">No planted beds in this trial.</p>'; return; }
   body.append(tilesBox, editor);
   draw();
+}
+
+// ---------------- View Selections tab (admins; Mark, 2026-12-06) ----------------
+// Per trial, one row per family: how many of its seedlings were selected
+// (Select = YES this season), drawn as a horizontal bar, with the family's
+// category, MTI_A percentile and Neo value. Hover a row for the seedlings.
+// Data from family_selections(); rows from scripts/export/familySelections.ts.
+// A new trial is one more name here.
+const VIEW_SELECTION_TRIALS = ['MainStage1'];
+const VIEW_SELECTION_MEASURES = ['MTI_A', 'Neo'];
+
+async function showViewSelections() {
+  const box = $('viewSel');
+  box.innerHTML = '';
+  for (const trial of VIEW_SELECTION_TRIALS) {
+    const card = document.createElement('section');
+    card.className = 'card';
+    const head = document.createElement('div');
+    head.className = 'who';
+    const h = document.createElement('h2');
+    h.style.margin = '0';
+    h.textContent = trial;
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'quiet';
+    refresh.textContent = 'Refresh';
+    head.append(h, refresh);
+    const body = document.createElement('div');
+    card.append(head, body);
+    box.append(card);
+    const load = async () => {
+      refresh.disabled = true;
+      body.innerHTML = '<p class="hint">Loading…</p>';
+      const { data, error } = await supabase.rpc('family_selections', { p_trial: trial });
+      refresh.disabled = false;
+      if (error) { body.innerHTML = ''; const m = document.createElement('div'); body.append(m); return show(m, error.message, 'err'); }
+      drawFamilySelections(body, familySelectionRows(data ?? [], VIEW_SELECTION_MEASURES));
+    };
+    refresh.addEventListener('click', () => void load());
+    void load();
+  }
+}
+
+/**
+ * The family table: families with selections (with bars), then the rest
+ * folded away. A numeric column header sorts both tables (sortFamilyRows):
+ * first click largest first, again smallest first. Starts at most selections first.
+ */
+function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort = { key: 'count', dir: 'desc' }) {
+  const wasOpen = body.querySelector('details.famnone')?.open ?? false;   // keep the folded list as it was
+  body.innerHTML = '';
+  const summary = document.createElement('p');
+  summary.className = 'hint';
+  summary.textContent = `${seedlingsSelected} seedling${seedlingsSelected === 1 ? '' : 's'} selected from ${selected.length} of ${selected.length + none.length} families. `
+    + 'Hover a family to see its selected seedlings. MTI_A as percentile, Neo as value: the family\'s mid-parent estimate. Click a number column to sort.';
+  body.append(summary);
+  const resort = (key) => drawFamilySelections(body, { selected, none, seedlingsSelected },
+    { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' });
+  if (selected.length) body.append(familyTable(sortFamilyRows(selected, sort.key, sort.dir), true, sort, resort));
+  if (none.length) {
+    const more = document.createElement('details');
+    more.className = 'famnone';
+    more.open = wasOpen;
+    const sum = document.createElement('summary');
+    sum.textContent = `Families with no selections (${none.length})`;
+    more.append(sum, familyTable(sortFamilyRows(none, sort.key, sort.dir), false, sort, resort));
+    body.append(more);
+  }
+}
+
+/** MTI_A percentile as a whole number; Neo (a 0-1 value) with 3 decimals so the column lines up. Blank: no value. */
+const familyValueText = (measure, v) => (v === null || v === undefined ? '' : measure === 'MTI_A' ? String(v) : Number(v).toFixed(3));
+
+function familyTable(rows, withBars, sort, resort) {
+  const wrap = document.createElement('div');
+  wrap.className = 'famwrap';
+  const table = document.createElement('table');
+  table.className = 'fam';
+  const hr = table.createTHead().insertRow();
+  const th = (text, cls, key) => {
+    const c = document.createElement('th');
+    if (cls) c.className = cls;
+    if (!key) { c.textContent = text; hr.append(c); return; }
+    // A sortable column: a button in the header, with ▼ (largest first) or ▲ on the sorted one.
+    const on = sort.key === key;
+    c.setAttribute('aria-sort', on ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'famsort' + (on ? ' on' : '');
+    b.textContent = text + (on ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : '');
+    b.title = on && sort.dir === 'desc' ? 'Sort smallest first' : 'Sort largest first';
+    b.addEventListener('click', () => resort(key));
+    c.append(b);
+    hr.append(c);
+  };
+  th('Family');
+  th('Category');
+  for (const m of VIEW_SELECTION_MEASURES) th(m, 'num', m);
+  th('Planted', 'num', 'seedlings');
+  if (withBars) th('Selections', '', 'count');   // rightmost (Mark, 2026-12-06)
+  const tb = table.createTBody();
+  for (const r of rows) {
+    const tr = tb.insertRow();
+    if (r.count) { tr.className = 'hasSel'; tr.title = `${r.family}: ${r.selected.join(', ')}`; }
+    const td = (text, cls) => { const c = tr.insertCell(); c.textContent = text ?? ''; if (cls) c.className = cls; return c; };
+    td(r.family).style.fontWeight = '600';
+    td(r.category);
+    for (const m of VIEW_SELECTION_MEASURES) td(familyValueText(m, r.values[m]), 'num');
+    const seed = td('', 'num');
+    const of = document.createElement('span');
+    of.className = 'famof';
+    of.textContent = String(r.seedlings);
+    seed.append(of);
+    if (withBars) {
+      const cell = td('', 'barcell');
+      const line = document.createElement('div');
+      line.className = 'famcount';
+      const n = document.createElement('b');
+      n.textContent = String(r.count);
+      const track = document.createElement('div');   // the bar's full length = the most selections
+      track.className = 'famtrack';
+      const bar = document.createElement('div');
+      bar.className = 'fambar';
+      bar.style.width = `${(r.share * 100).toFixed(1)}%`;
+      track.append(bar);
+      line.append(n, track);
+      cell.append(line);
+    }
+  }
+  wrap.append(table);
+  return wrap;
 }

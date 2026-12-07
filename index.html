@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UF Strawberry Dashboard</title>
   <meta name="robots" content="noindex">
-  <meta name="build" content="2026-12-04 22:08 UTC">
+  <meta name="build" content="2026-12-07 04:10 UTC">
   <style>
     :root {
       --bg: #FAFAF7; --card: #FFFFFF; --text: #1F2421; --muted: #6B716D; --border: #D9DCD6;
@@ -58,6 +58,32 @@
     table.lists { width: 100%; border-collapse: collapse; font-size: 14px; }
     table.lists td, table.lists th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
     table.lists th { color: var(--muted); font-weight: 600; }
+    /* View Selections: one row per family, its selections as a horizontal bar. */
+    .famwrap { overflow-x: auto; }
+    table.fam { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    table.fam td, table.fam th { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    table.fam th { color: var(--muted); font-weight: 600; }
+    table.fam th.num, table.fam td.num { text-align: right; }
+    /* Sortable headers: plain text that sorts on click; the sorted one in the accent color with ▼/▲. */
+    button.famsort { all: unset; cursor: pointer; font-weight: 600; color: var(--muted); }
+    button.famsort:hover, button.famsort.on { color: var(--accent); }
+    button.famsort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    table.fam td.barcell { width: 100%; min-width: 120px; }
+    table.fam tr.hasSel:hover td { background: var(--bg); }
+    .famcount { display: flex; align-items: center; gap: 8px; }
+    .famcount b { min-width: 1.6em; text-align: right; font-weight: 600; }
+    .famtrack { flex: 1; }
+    .fambar { height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+    .famof { color: var(--muted); font-size: 12px; }
+    @media (max-width: 560px) {   /* phone: shorter bars, tighter cells, so the values stay in view */
+      table.fam { font-size: 13px; }
+      table.fam td, table.fam th { padding: 5px 3px; }
+      table.fam td.barcell { min-width: 48px; }
+      .famcount { gap: 4px; }
+      .famcount b { min-width: 1em; }
+    }
+    details.famnone { margin-top: 14px; }
+    details.famnone summary { cursor: pointer; color: var(--muted); font-weight: 600; }
     /* Review: one collapsible group per person and day */
     details.rgroup { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
     details.rgroup summary { cursor: pointer; font-weight: 600; }
@@ -190,6 +216,7 @@
       <button type="button" data-tab="highlights" hidden>App modifications</button>
       <button type="button" data-tab="traits" hidden>Traits</button>
       <button type="button" data-tab="crew" hidden>Crew Phones</button>
+      <button type="button" data-tab="viewsel" hidden>View Selections</button>
     </nav>
     <div class="card" id="noTabs" hidden>
       <p>Nothing here for this account: crew accounts use the field app only. Ask an admin if that seems wrong.</p>
@@ -415,9 +442,14 @@
       <div class="msg" id="crewNameMsg" hidden></div>
     </section>
     </div>
+    <div data-panel="viewsel" hidden>
+    <!-- View Selections (admins; Mark, 2026-12-06): per trial, selections per family
+         (family_selections(), scripts/export/familySelections.ts). One section per trial in VIEW_SELECTION_TRIALS (main.js). -->
+    <div id="viewSel"></div>
+    </div>
   </section>
   <p class="hint" id="version"></p>
 </main>
-<script type="module" src="./main.js?v=1796422139671"></script>
+<script type="module" src="./main.js?v=1796616650720"></script>
 </body>
 </html>
