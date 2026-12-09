@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796617607429';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796617607429';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796617607429';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796617607429';
-import { FORMATS } from './lib/formatted.js?v=1796617607429';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796617607429';
-import { makeZip } from './zip.js?v=1796617607429';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796617607429';
-import { parseCsv } from './lib/csv.js?v=1796617607429';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796617607429';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796617607429';
-import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796617607429';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796777970338';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796777970338';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796777970338';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796777970338';
+import { FORMATS } from './lib/formatted.js?v=1796777970338';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796777970338';
+import { makeZip } from './zip.js?v=1796777970338';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796777970338';
+import { parseCsv } from './lib/csv.js?v=1796777970338';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796777970338';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796777970338';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796777970338';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -382,10 +382,15 @@ function doFormattedExport(saveAs) {
     saveAs, msg: $('fmtMsg'), buttons: [$('fmtBtn'), $('fmtDownloadBtn')], single: file,
     name: `${format.file}_${floridaNow().stamp}`,
     build: async () => {
-      const { data, error } = await supabase.rpc('export_formatted', { p_trial: format.trial });
-      if (error) throw new Error(error.message);
-      const result = format.build(data, floridaNow().today);
-      return { files: { [file]: result.csv }, summary: `${result.plots} plots.` };
+      let result;
+      if (format.source === 'raw') {
+        result = format.build(await readExportData([format.trial], null));   // as Raw trial data, all weeks
+      } else {
+        const { data, error } = await supabase.rpc('export_formatted', { p_trial: format.trial });
+        if (error) throw new Error(error.message);
+        result = format.build(data, floridaNow().today);
+      }
+      return { files: { [file]: result.csv }, summary: result.summary };
     },
   });
 }
