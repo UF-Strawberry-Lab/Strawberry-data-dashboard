@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796913502919';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796913502919';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796913502919';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796913502919';
-import { FORMATS } from './lib/formatted.js?v=1796913502919';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796913502919';
-import { makeZip } from './zip.js?v=1796913502919';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796913502919';
-import { parseCsv } from './lib/csv.js?v=1796913502919';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796913502919';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796913502919';
-import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796913502919';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796916051735';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796916051735';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796916051735';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796916051735';
+import { FORMATS, formatTrials } from './lib/formatted.js?v=1796916051735';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796916051735';
+import { makeZip } from './zip.js?v=1796916051735';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796916051735';
+import { parseCsv } from './lib/csv.js?v=1796916051735';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796916051735';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796916051735';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796916051735';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -215,9 +215,10 @@ async function start() {
     else if (e.target.name === 'trial') $('allTrials').checked = !box.querySelector('input[name=trial]:checked');
   });
 
-  // Formatted trial data: the trials with a format that this account may export.
-  const mine = new Set(trials.map((t) => t.name));
-  const formatted = Object.keys(FORMATS).filter((name) => mine.has(FORMATS[name].trial));
+  // Formatted trial data: the formats with a trial this account may export
+  // (trial null: every trial it may export, minus the format's exclude list).
+  myTrials = trials.map((t) => t.name);
+  const formatted = Object.keys(FORMATS).filter((name) => formatTrials(FORMATS[name], myTrials).some((t) => myTrials.includes(t)));
   $('fmtTrial').innerHTML = '';
   for (const name of formatted) $('fmtTrial').add(new Option(name, name));
 
@@ -374,7 +375,10 @@ function doExport(saveAs) {
   });
 }
 
-/** Formatted trial data (admins and students): one CSV for one trial, laid out for that trial (lib/formatted.js). */
+/** The trials this account may export (export_trials), for Formatted trial data. */
+let myTrials = [];
+
+/** Formatted trial data (admins and students): one CSV for one trial, or for several (trial null), laid out for it (lib/formatted.js). */
 function doFormattedExport(saveAs) {
   const format = FORMATS[$('fmtTrial').value];
   const file = `${format.file}.csv`;
@@ -389,7 +393,7 @@ function doFormattedExport(saveAs) {
         return data;
       };
       if (format.source === 'raw') {
-        result = format.build(await readExportData([format.trial], null));   // as Raw trial data, all weeks
+        result = format.build(await readExportData(formatTrials(format, myTrials), null));   // as Raw trial data, all weeks
       } else if (format.source === 'map+raw') {
         // The trial map (every plot, Dead marks) and the Raw data (all weeks), read side by side.
         const [map, raw] = await Promise.all([readMap(), readExportData([format.trial], null)]);
