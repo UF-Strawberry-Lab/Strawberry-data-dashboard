@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796916051735';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1796916051735';
-import { selectedGenotypesFile } from './lib/selected.js?v=1796916051735';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1796916051735';
-import { FORMATS, formatTrials } from './lib/formatted.js?v=1796916051735';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796916051735';
-import { makeZip } from './zip.js?v=1796916051735';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796916051735';
-import { parseCsv } from './lib/csv.js?v=1796916051735';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796916051735';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796916051735';
-import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796916051735';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1796920695868';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1796920695868';
+import { selectedGenotypesFile } from './lib/selected.js?v=1796920695868';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1796920695868';
+import { FORMATS, formatTrials } from './lib/formatted.js?v=1796920695868';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1796920695868';
+import { makeZip } from './zip.js?v=1796920695868';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1796920695868';
+import { parseCsv } from './lib/csv.js?v=1796920695868';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1796920695868';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1796920695868';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1796920695868';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
