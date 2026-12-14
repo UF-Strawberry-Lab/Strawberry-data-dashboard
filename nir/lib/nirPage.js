@@ -8,10 +8,10 @@
 // opens in the field with no signal. These are its rules; the page only
 // downloads, stores and draws.
 
-import { bedNumbersInRep, bedsInTrialOrder, buildWalk, flip, groupByBed, sideAtBedEnd,                            } from './walk.js?v=1797257911073';
-import { nirCode, QR_VALUE_TYPE } from './nir.js?v=1797257911073';
-import { flagShade, selectionFlags,                    } from './selections.js?v=1797257911073';
-import { HIGHLIGHT_COLORS, isHighlightColor, scopeIncludes,                     } from './highlights.js?v=1797257911073';
+import { bedNumbersInRep, bedsInTrialOrder, buildWalk, flip, groupByBed, sideAtBedEnd,                            } from './walk.js?v=1797258283154';
+import { nirCode, QR_VALUE_TYPE } from './nir.js?v=1797258283154';
+import { flagShade, selectionFlags,                    } from './selections.js?v=1797258283154';
+import { HIGHLIGHT_COLORS, isHighlightColor, scopeIncludes,                     } from './highlights.js?v=1797258283154';
                                                   
 
 /** One trial's field map as the page downloads it from Supabase (and keeps in the browser). */

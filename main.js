@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797257910834';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1797257910834';
-import { selectedGenotypesFile } from './lib/selected.js?v=1797257910834';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1797257910834';
-import { FORMATS, formatTrials } from './lib/formatted.js?v=1797257910834';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1797257910834';
-import { makeZip } from './zip.js?v=1797257910834';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1797257910834';
-import { parseCsv } from './lib/csv.js?v=1797257910834';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1797257910834';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1797257910834';
-import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1797257910834';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797258283007';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1797258283007';
+import { selectedGenotypesFile } from './lib/selected.js?v=1797258283007';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1797258283007';
+import { FORMATS, formatTrials } from './lib/formatted.js?v=1797258283007';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1797258283007';
+import { makeZip } from './zip.js?v=1797258283007';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1797258283007';
+import { parseCsv } from './lib/csv.js?v=1797258283007';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1797258283007';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1797258283007';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1797258283007';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1517,7 +1517,7 @@ async function showTrialBeds(trialId, body) {
 // ---------------- View Selections tab (admins; Mark, 2026-12-06) ----------------
 // Per trial, one section. by 'family' (MainStage1): one row per family, how
 // many of its seedlings were selected (Select = YES this season) as a bar,
-// with category, pedigree, MTI_A percentile and Neo; hover for the seedlings
+// with category, pedigree, MTI_A and Neo values; hover for the seedlings
 // (family_selections()). by 'genotype' (MainStage2, whose genotypes have
 // their own values; Mark, 2026-12-06): one row per selected genotype, how
 // many times it was selected; hover for who and when (genotype_selections()).
@@ -1573,7 +1573,7 @@ function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort 
   summary.className = 'hint';
   summary.textContent = `${seedlingsSelected} seedling${seedlingsSelected === 1 ? '' : 's'} selected from ${selected.length} of ${selected.length + none.length} families. `
     + 'Hover a family to see its selected seedlings. Under each parent, its own parents (mother × father). '
-    + 'MTI_A as percentile, Neo as value: the family\'s mid-parent estimate. Click a number column to sort.';
+    + 'MTI_A and Neo: the family\'s mid-parent estimate. Click a number column to sort.';
   body.append(summary);
   const resort = (key) => drawFamilySelections(body, { selected, none, seedlingsSelected },
     { key, dir: sort.key === key && sort.dir === 'desc' ? 'asc' : 'desc' });
@@ -1589,8 +1589,8 @@ function drawFamilySelections(body, { selected, none, seedlingsSelected }, sort 
   }
 }
 
-/** MTI_A percentile as a whole number; Neo (a 0-1 value) with 3 decimals so the column lines up. Blank: no value. */
-const familyValueText = (measure, v) => (v === null || v === undefined ? '' : measure === 'MTI_A' ? String(v) : Number(v).toFixed(3));
+/** MTI_A and Neo values with 3 decimals so the column lines up. Blank: no value. */
+const familyValueText = (measure, v) => (v === null || v === undefined ? '' : Number(v).toFixed(3));
 
 /** A table in its scroll box, with a header row maker: th(text, cls, sortKey); a sortKey makes it a sort button. */
 function selectionTable(sort, resort) {
@@ -1690,7 +1690,7 @@ function drawGenotypeSelections(body, { rows, selections }, sort = { key: 'count
   summary.className = 'hint';
   summary.textContent = `${rows.length} genotype${rows.length === 1 ? '' : 's'} selected, ${selections} time${selections === 1 ? '' : 's'} in all. `
     + 'Hover a genotype to see who selected it and when. Under each parent, its own parents (mother × father). '
-    + 'MTI_A as percentile, Neo as value; grey = a mid-parent estimate. Click a number column to sort.';
+    + 'MTI_A and Neo values; grey = a mid-parent estimate. Click a number column to sort.';
   body.append(summary);
   if (!rows.length) return;
   const resort = (key) => drawGenotypeSelections(body, { rows, selections },
