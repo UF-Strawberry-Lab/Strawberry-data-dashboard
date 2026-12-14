@@ -14,11 +14,11 @@
 //   nir_place        where the page was (NirPlace): reopens at that plot and berry
 // Only a download needs the network; sign-out clears all of it.
 
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797215650622';
-import { bedLabel, bedLabelParts, repSections, withGaps } from './lib/walk.js?v=1797215650622';
-import { qrModules } from './lib/nir.js?v=1797215650622';
-import { flagLabel } from './lib/selections.js?v=1797215650622';
-import { nirBedOf, nirFieldMap, nirFlagColor, nirFlip, nirGapText, nirWeeksText, nirPlace, nirResume, nirStopCode, nirTrialIds, nirWalk } from './lib/nirPage.js?v=1797215650622';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797219353790';
+import { bedLabel, bedLabelParts, repSections, withGaps } from './lib/walk.js?v=1797219353790';
+import { qrModules } from './lib/nir.js?v=1797219353790';
+import { flagLabel } from './lib/selections.js?v=1797219353790';
+import { nirBedOf, nirFieldMap, nirFlagColor, nirFlip, nirGapText, nirWeeksText, nirPlace, nirResume, nirStopCode, nirTrialIds, nirWalk } from './lib/nirPage.js?v=1797219353790';
 
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (id) => document.getElementById(id);

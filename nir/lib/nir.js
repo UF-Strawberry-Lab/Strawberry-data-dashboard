@@ -16,7 +16,7 @@
 // Its group is exclusive (trait_groups.exclusive): chosen alone, with no other
 // group, not even Selection.
 
-import qrcode from './qrcode.js?v=1797215650622';
+import qrcode from './qrcode.js?v=1797219353790';
 
 /** value_type of a trait that is shown as a QR code and never saved. */
 export const QR_VALUE_TYPE = 'qr';

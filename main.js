@@ -9,18 +9,18 @@
 // build.ts), so the two always match.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797215650397';
-import { buildExport, TIME_ZONE } from './lib/format.js?v=1797215650397';
-import { selectedGenotypesFile } from './lib/selected.js?v=1797215650397';
-import { buildInfoExport, mapFile } from './lib/info.js?v=1797215650397';
-import { FORMATS, formatTrials } from './lib/formatted.js?v=1797215650397';
-import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1797215650397';
-import { makeZip } from './zip.js?v=1797215650397';
-import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1797215650397';
-import { parseCsv } from './lib/csv.js?v=1797215650397';
-import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1797215650397';
-import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1797215650397';
-import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1797215650397';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1797219353454';
+import { buildExport, TIME_ZONE } from './lib/format.js?v=1797219353454';
+import { selectedGenotypesFile } from './lib/selected.js?v=1797219353454';
+import { buildInfoExport, mapFile } from './lib/info.js?v=1797219353454';
+import { FORMATS, formatTrials } from './lib/formatted.js?v=1797219353454';
+import { EARLIEST_LISTED_WEEK, weekDates, weekNumber } from './lib/selections.js?v=1797219353454';
+import { makeZip } from './zip.js?v=1797219353454';
+import { HIGHLIGHT_COLORS, dedupeHighlightRows, parseHighlightRows } from './lib/highlights.js?v=1797219353454';
+import { parseCsv } from './lib/csv.js?v=1797219353454';
+import { bedLabel, bedLabelParts, bedNumbersInRep, bedsInTrialOrder, repSections, withGaps } from './lib/walk.js?v=1797219353454';
+import { BED_NOTE_MAX, bedNoteProblem, bedNoteText } from './lib/bedNotes.js?v=1797219353454';
+import { familySelectionRows, genotypeSelectionRows, sortSelectionRows } from './lib/familySelections.js?v=1797219353454';
 
 // Opened from a sign-up or password-reset link? Read the address before the
 // Supabase client clears it, so the page can ask for a password straight away.
@@ -1044,12 +1044,12 @@ $('hlForm').addEventListener('submit', async (e) => {
   await showLists(meRow);
 });
 
-/** The season's lists I can see, newest first, with Archive for my own (all, for admins). */
+/** The season's lists I can see, newest first, with Delete for my own (all, for admins). */
 async function showLists(me) {
   meRow = me;
   const box = $('hlLists');
   const { data, error } = await supabase.from('highlight_lists')
-    .select('id, name, visibility, created_at, archived_at, created_by, researchers(name), highlight_list_items(count), highlight_list_scope(rep, trials(name))')
+    .select('id, name, visibility, created_at, created_by, researchers(name), highlight_list_items(count), highlight_list_scope(rep, trials(name))')
     .eq('season_id', season.id).order('created_at', { ascending: false });
   box.innerHTML = '';
   if (error) { box.textContent = error.message; return; }
@@ -1059,9 +1059,8 @@ async function showLists(me) {
   table.innerHTML = '<tr><th>List</th><th>Where</th><th>By</th><th>Seen by</th><th>Genotypes</th><th></th></tr>';
   for (const l of data) {
     const tr = table.insertRow();
-    if (l.archived_at) tr.className = 'archived';
     const cell = (text) => { const td = tr.insertCell(); td.textContent = text; return td; };
-    cell(`${l.name}${l.archived_at ? ' (archived)' : ''}`);
+    cell(l.name);
     cell(whereText(l.highlight_list_scope));
     cell(l.researchers?.name ?? '');
     cell(l.visibility === 'everyone' ? 'Everyone' : 'Just them');
@@ -1071,10 +1070,12 @@ async function showLists(me) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'quiet';
-      b.textContent = l.archived_at ? 'Restore' : 'Archive';
+      // Deleted for good, with its genotypes (Mark, 2026-12-13: upload it again if needed).
+      b.textContent = 'Delete';
       b.addEventListener('click', async () => {
+        if (!confirm(`Delete "${l.name}"? This can't be undone.`)) return;
         b.disabled = true;
-        const { error: err } = await supabase.rpc('archive_highlight_list', { p_list_id: l.id, p_archive: !l.archived_at });
+        const { error: err } = await supabase.rpc('delete_highlight_list', { p_list_id: l.id });
         if (err) { b.disabled = false; return show($('hlMsg'), err.message, 'err'); }
         await showLists(me);
       });
