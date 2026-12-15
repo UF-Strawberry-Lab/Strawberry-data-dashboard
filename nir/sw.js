@@ -9,8 +9,8 @@
 // (sign in, downloads) always go to the network; the field map itself is kept
 // by main.js in the browser's storage, not here.
 
-const CACHE = 'nir-1797258283154';
-const SHELL = ["./","./manifest.webmanifest","./icon.svg","./main.js?v=1797258283154","./config.js?v=1797258283154","./lib/supabase.js?v=1797258283154","./lib/qrcode.js?v=1797258283154","./lib/walk.js?v=1797258283154","./lib/nir.js?v=1797258283154","./lib/nirPage.js?v=1797258283154","./lib/selections.js?v=1797258283154","./lib/highlights.js?v=1797258283154"];
+const CACHE = 'nir-1797344122598';
+const SHELL = ["./","./manifest.webmanifest","./icon.svg","./main.js?v=1797344122598","./config.js?v=1797344122598","./lib/supabase.js?v=1797344122598","./lib/qrcode.js?v=1797344122598","./lib/walk.js?v=1797344122598","./lib/nir.js?v=1797344122598","./lib/nirPage.js?v=1797344122598","./lib/selections.js?v=1797344122598","./lib/highlights.js?v=1797344122598"];
 
 self.addEventListener('install', (event) => {
   // cache: 'reload' skips the browser's own 10-minute copy, so index.html is this build's.
